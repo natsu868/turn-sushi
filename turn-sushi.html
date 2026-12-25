@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<!--
+  作品名:回転寿司(A-Frame)
+  作者:natsu868
+  授業:マルチメディア(最終制作)
+
+  【作品の説明】
+  店の外から入り、回っている寿司をクリックしてとって食べる 3D / VR 作品。
+  操作:ドアをクリックで入店 → 手前のレーンの寿司をクリックでとる → 手元の寿司をクリックで食べる
+        (PC はマウス / スマホはタップ / Quest はレーザー)
+
+  【出典・素材】
+  ・A-Frame 1.8.0(MIT ライセンス)https://aframe.io/  …… 3D 表示のライブラリ
+  ・画像・音・3D モデルは使っていません。形はすべて A-Frame の基本図形(箱・円柱・球)で作りました。
+
+  【生成 AI の利用】
+  ・Claude(Anthropic)に相談して作った場所:大将(握る動き)、
+    寿司がレーンを回る JavaScript、寿司をとる・食べる動き
+  ・使い方:やりたいことを伝えてコードを作ってもらい、動かして確かめながら色や位置などを直した
+-->
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>回転寿司</title>
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+</head>
+<body>
+<a-scene xr-mode-ui="XRMode: xr" background="color: #BFE3F2">
+
+  <!-- ===== 光 ===== -->
+  <a-light type="ambient" color="#FFFFFF" intensity="0.8"></a-light>
+  <a-light type="directional" color="#FFFFFF" intensity="0.5" position="-3 8 6"></a-light>
+
+  <!-- ===== カメラ(rig を動かして入店する) ===== -->
+  <a-entity id="rig" position="0 0 8"
+            animation__walk="property: position; from: 0 0 8; to: 0 0 0;
+                             dur: 5000; easing: linear; startEvents: walk">
+    <a-entity camera look-controls position="0 1.6 0"></a-entity>
+  </a-entity>
+
+  <!-- ===== クリックの道具(PC・スマホ:マウス/タップ、Quest:レーザー) ===== -->
+  <a-entity cursor="rayOrigin: mouse" raycaster="objects: .clickable"></a-entity>
+  <a-entity laser-controls="hand: left"  raycaster="objects: .clickable; far: 20"></a-entity>
+  <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 20"></a-entity>
+
+  <!-- ===== 地面・店の床 ===== -->
+  <a-plane rotation="-90 0 0" width="80" height="80" color="#8A8D91"></a-plane>
+  <a-plane rotation="-90 0 0" position="0 0.01 -3.25" width="14" height="7.5" color="#D9B88F"></a-plane>
+
+  <!-- ===== 外壁(厚さ 0.5、高さ 3) ===== -->
+  <a-box position="0 1.5 -7.25"    width="15"  height="3" depth="0.5" color="#F2E9DC"></a-box>   <!-- 奥 -->
+  <a-box position="-7.25 1.5 -3.3" width="0.5" height="3" depth="8.4" color="#F2E9DC"></a-box>   <!-- 左 -->
+  <a-box position="7.25 1.5 -3.3"  width="0.5" height="3" depth="8.4" color="#F2E9DC"></a-box>   <!-- 右 -->
+  <!-- 手前の壁(入口 x = -1〜1 をあける) -->
+  <a-box position="-4.25 1.5 0.7" width="6.5" height="3"   depth="0.4" color="#F2E9DC"></a-box>
+  <a-box position="4.25 1.5 0.7"  width="6.5" height="3"   depth="0.4" color="#F2E9DC"></a-box>
+  <a-box position="0 2.6 0.7"     width="2"   height="0.8" depth="0.4" color="#F2E9DC"></a-box>   <!-- ドアの上 -->
+  <!-- 屋根 -->
+  <a-box position="0 3.1 -3.3" width="15.2" height="0.2" depth="8.6" color="#4A4E69"></a-box>
+
+  <!-- ===== 看板・ひさし ===== -->
+  <a-box position="0 2.55 0.95" width="4" height="0.6" depth="0.1" color="#C0392B"></a-box>
+  <a-text value="OSUSHI" align="center" color="#FFFFFF" width="8" position="0 2.55 1.02"></a-text>
+  <a-box position="0 2.95 1.5" width="15.2" height="0.08" depth="1.2" color="#C0392B"></a-box>
+
+  <!-- ===== ドア(2枚のガラス戸。クリックで開く) ===== -->
+  <a-box id="doorL" class="clickable door" position="-0.5 1.1 0.93" width="1" height="2.2" depth="0.06"
+         material="color: #9FD8E8; opacity: 0.35; transparent: true"
+         animation__open="property: position; from: -0.5 1.1 0.93; to: -1.4 1.1 0.93; dur: 800; startEvents: open"></a-box>
+  <a-box id="doorR" class="clickable door" position="0.5 1.1 0.93" width="1" height="2.2" depth="0.06"
+         material="color: #9FD8E8; opacity: 0.35; transparent: true"
+         animation__open="property: position; from: 0.5 1.1 0.93; to: 1.4 1.1 0.93; dur: 800; startEvents: open"></a-box>
+
+  <!-- ===== 店の中:中央の壁(レーンの穴つき) ===== -->
+  <a-box position="0 1.5 -4"     width="7"   height="3"   depth="2" color="#6F7799"></a-box>   <!-- 中央 (0,-4) -->
+  <a-box position="-5.15 1.5 -4" width="1.7" height="3"   depth="2" color="#6F7799"></a-box>   <!-- 左ブロック -->
+  <a-box position="5.15 1.5 -4"  width="1.7" height="3"   depth="2" color="#6F7799"></a-box>   <!-- 右ブロック -->
+  <a-box position="-3.9 2.15 -4" width="0.8" height="1.7" depth="2" color="#6F7799"></a-box>   <!-- 穴の上(左) -->
+  <a-box position="3.9 2.15 -4"  width="0.8" height="1.7" depth="2" color="#6F7799"></a-box>   <!-- 穴の上(右) -->
+
+  <!-- ===== レーンの台(高さ 0.88)とベルト ===== -->
+  <a-box position="0 0.44 -2.1"  width="8.52" height="0.88" depth="0.72" color="#8B5E3C"></a-box>
+  <a-box position="0 0.44 -5.9"  width="8.52" height="0.88" depth="0.72" color="#8B5E3C"></a-box>
+  <a-box position="-3.9 0.44 -4" width="0.8"  height="0.88" depth="4.52" color="#8B5E3C"></a-box>
+  <a-box position="3.9 0.44 -4"  width="0.8"  height="0.88" depth="4.52" color="#8B5E3C"></a-box>
+  <a-box position="0 0.9 -2.1"  width="8.16" height="0.04" depth="0.36" color="#E8912D"></a-box>
+  <a-box position="0 0.9 -5.9"  width="8.16" height="0.04" depth="0.36" color="#E8912D"></a-box>
+  <a-box position="-3.9 0.9 -4" width="0.36" height="0.04" depth="4.16" color="#E8912D"></a-box>
+  <a-box position="3.9 0.9 -4"  width="0.36" height="0.04" depth="4.16" color="#E8912D"></a-box>
+
+  <!-- ===== 席 (x = -3, -1, 1, 3 / z = -1) ===== -->
+  <a-cylinder position="-3 0.225 -1" radius="0.2" height="0.45" color="#C0392B"></a-cylinder>
+  <a-cylinder position="-1 0.225 -1" radius="0.2" height="0.45" color="#C0392B"></a-cylinder>
+  <a-cylinder position="1 0.225 -1"  radius="0.2" height="0.45" color="#C0392B"></a-cylinder>
+  <a-cylinder position="3 0.225 -1"  radius="0.2" height="0.45" color="#C0392B"></a-cylinder>
+
+  <!-- ===== 手元の台(とった寿司がここに来る) ===== -->
+  <a-box position="0 0.8 -0.8" width="1.1" height="0.05" depth="0.45" color="#F5F0E6"></a-box>
+  <a-cylinder position="0 0.4 -0.8" radius="0.04" height="0.8" color="#555555"></a-cylinder>
+
+  <!-- ===== 大将(藍色の作務衣 + サロン + 鉢巻、握る動きつき) ===== -->
+  <a-entity id="taisho" position="0 0.01 -2.73">
+    <!-- 足(墨色のズボン) -->
+    <a-box position="-0.1 0.4 0" width="0.2" height="0.8" depth="0.2" color="#1F1F28"></a-box>
+    <a-box position="0.1 0.4 0"  width="0.2" height="0.8" depth="0.2" color="#1F1F28"></a-box>
+    <!-- 体(藍色の作務衣) -->
+    <a-box position="0 1.1 0" width="0.46" height="0.6" depth="0.26" color="#2B3F5E"></a-box>
+    <!-- サロン(腰から膝まで、体と足をぐるっと包む) -->
+    <a-box position="0 0.69 0"     width="0.5"  height="0.58" depth="0.32" color="#E6DCC8"></a-box>
+    <a-box position="0 0.97 0"     width="0.52" height="0.05" depth="0.34" color="#8C7B63"></a-box>   <!-- 腰ひも -->
+    <a-box position="0 0.97 -0.19" width="0.1"  height="0.08" depth="0.04" color="#8C7B63"></a-box>   <!-- 結び目 -->
+
+    <!-- 頭(ゆっくりうなずく)。目と鉢巻は頭の子 -->
+    <a-entity position="0 1.55 0"
+              animation="property: rotation; from: 0 0 0; to: 8 0 0; dur: 1000;
+                         dir: alternate; loop: true; easing: easeInOutSine">
+      <a-sphere position="0 0 0" radius="0.14" color="#E0B592"></a-sphere>
+      <a-sphere position="-0.05 0.02 0.125" radius="0.015" color="#222222"></a-sphere>
+      <a-sphere position="0.05 0.02 0.125"  radius="0.015" color="#222222"></a-sphere>
+      <a-cylinder position="0 0.08 0" radius="0.145" height="0.05" color="#E6DCC8"></a-cylinder>
+    </a-entity>
+
+    <!-- 左腕:肩が回転の中心。右腕と逆向きに動かして「にぎにぎ」 -->
+    <a-entity position="-0.28 1.35 0" rotation="-50 0 12"
+              animation="property: rotation; from: -55 0 12; to: -40 0 12; dur: 500;
+                         dir: alternate; loop: true; easing: easeInOutSine; delay: 250">
+      <a-box position="0 -0.25 0" width="0.1" height="0.5" depth="0.1" color="#2B3F5E"></a-box>
+      <a-sphere position="0 -0.5 0" radius="0.06" color="#E0B592"></a-sphere>
+    </a-entity>
+
+    <!-- 右腕:手のひらに握っている寿司つき -->
+    <a-entity position="0.28 1.35 0" rotation="-35 0 -12"
+              animation="property: rotation; from: -35 0 -12; to: -60 0 -12; dur: 500;
+                         dir: alternate; loop: true; easing: easeInOutSine">
+      <a-box position="0 -0.25 0" width="0.1" height="0.5" depth="0.1" color="#2B3F5E"></a-box>
+      <a-sphere position="0 -0.5 0" radius="0.06" color="#E0B592"></a-sphere>
+      <!-- 握っている寿司(手の子なので手と一緒に動く) -->
+      <a-entity position="0 -0.56 0.04" rotation="48 0 0">
+        <a-box position="0 0 0"      width="0.09" height="0.04"  depth="0.05"  color="#FFFFFF"></a-box>
+        <a-box position="0 0.0275 0" width="0.1"  height="0.015" depth="0.055" color="#FF7F50"></a-box>
+      </a-entity>
+    </a-entity>
+  </a-entity>
+
+</a-scene>
+
+<script>
+// ============================================================
+//  共通の状態
+// ============================================================
+let inside = false;      // 入店したか(寿司は入店後だけ押せる)
+let entering = false;    // 入店中か(ドアの連打よけ)
+
+// ============================================================
+//  ① ドアをクリック → ドアが開く → まっすぐ歩いて入店
+// ============================================================
+const rig = document.querySelector('#rig');
+const doorL = document.querySelector('#doorL');
+const doorR = document.querySelector('#doorR');
+
+function onDoorClick() {
+  if (entering) return;
+  entering = true;
+  doorL.emit('open', null, false);
+  doorR.emit('open', null, false);
+  setTimeout(function () { rig.emit('walk', null, false); }, 800);   // 開いてから歩く
+}
+doorL.addEventListener('click', onDoorClick);
+doorR.addEventListener('click', onDoorClick);
+
+// 歩き終わったら入店完了(ドアはもう押せない)
+rig.addEventListener('animationcomplete__walk', function () {
+  inside = true;
+  document.querySelectorAll('.door').forEach(function (d) { d.classList.remove('clickable'); });
+});
+
+// ============================================================
+//  ② レーンの設定(見取り図に合わせた値)
+// ============================================================
+const X = 3.9, Z_FRONT = -2.1, Z_BACK = -5.9;   // レーンの位置(手前の辺 = Z_FRONT)
+const W = X * 2, D = Z_FRONT - Z_BACK;          // 横の長さ 7.8 / 縦の長さ 3.8
+const P = 2 * (W + D);                          // 1 周の長さ
+const SPEED = 0.4;                              // 寿司の速さ(m/秒)。一定の速さで
+const COUNT = 16;                               // 寿司の数
+const BELT_Y = 0.92;                            // ベルトの上の高さ
+const HAND = { x: 0, y: 0.835, z: -0.8 };       // 手元の台の位置
+let takenCount = 0;                             // とった数
+
+// ============================================================
+//  ③ 食べる:口元へ上がる → 3 口でかじる(小さくなる) → 消える
+// ============================================================
+function eat(s) {
+  s.eaten = true;
+  const p = s.object3D.position;
+  s.setAttribute('animation__eat', {                      // ① 口元(目の前、少し下)へ
+    property: 'position',
+    from: p.x + ' ' + p.y + ' ' + p.z,
+    to: '0 1.35 -0.3', dur: 600, easing: 'easeInOutQuad'
+  });
+  // ② 3 口でかじる(前のアニメーションが終わるたびに次が始まる)
+  s.setAttribute('animation__b1', 'property: scale; to: 0.66 0.66 0.66; dur: 250; startEvents: animationcomplete__eat');
+  s.setAttribute('animation__b2', 'property: scale; to: 0.33 0.33 0.33; dur: 250; startEvents: animationcomplete__b1');
+  s.setAttribute('animation__b3', 'property: scale; to: 0.01 0.01 0.01; dur: 250; startEvents: animationcomplete__b2');
+  // ③ 食べ終わったら消す
+  s.addEventListener('animationcomplete__b3', function () { s.setAttribute('visible', 'false'); }, { once: true });
+}
+
+// ============================================================
+//  ④ 寿司の動き ★応用①:自分でコンポーネントを作る
+//     (毎フレーム tick で、1 周の距離 s から x, z を計算する)
+// ============================================================
+AFRAME.registerComponent('lane-sushi', {
+  schema: { offset: { default: 0 } },           // 最初に何 m 進んだ位置に置くか
+  tick: function (time) {
+    const el = this.el;
+    if (el.taken) return;                       // とられた寿司は動かさない
+    const s = (this.data.offset + (time / 1000) * SPEED) % P;
+    let x, z;
+    if (s < W)              { x = -X + s;          z = Z_FRONT; }                  // 手前:左→右
+    else if (s < W + D)     { x = X;               z = Z_FRONT - (s - W); }        // 右側:奥へ
+    else if (s < 2 * W + D) { x = X - (s - W - D); z = Z_BACK; }                   // 奥:右→左
+    else                    { x = -X;              z = Z_BACK + (s - 2 * W - D); } // 左側:手前へ
+    el.object3D.position.set(x, BELT_Y, z);
+    el.onFront = (s < W);                       // 手前の辺にいるか(とれるか)
+  }
+});
+
+// ============================================================
+//  ⑤ 寿司を作る(皿 + シャリ + ネタ)★応用②:for 文で 16 個作る
+// ============================================================
+const NETA = ['#FF7F50', '#C0392B', '#F7C948', '#FF9A8A', '#F2EFE0', '#8FBF6A'];
+
+function addPart(parent, tag, attrs) {
+  const part = document.createElement(tag);
+  for (const key in attrs) part.setAttribute(key, attrs[key]);
+  part.classList.add('clickable');              // 授業と同じ:押せる物に class
+  parent.appendChild(part);
+  return part;
+}
+
+function makeSushi(i) {
+  const sushi = document.createElement('a-entity');
+  sushi.setAttribute('lane-sushi', 'offset: ' + (P / COUNT) * i);
+
+  const plate = addPart(sushi, 'a-cylinder', { radius: 0.12, height: 0.015, color: '#F5F5F5', position: '0 0.0075 0' });
+  addPart(sushi, 'a-box', { width: 0.12, height: 0.035, depth: 0.06, color: '#FFFFFF', position: '0 0.0325 0' });
+  addPart(sushi, 'a-box', { width: 0.13, height: 0.015, depth: 0.07, color: NETA[i % NETA.length], position: '0 0.058 0' });
+
+  // 授業と同じ:mouseenter / mouseleave で少し大きくする(レーンにいる間だけ)
+  sushi.querySelectorAll('.clickable').forEach(function (part) {
+    part.addEventListener('mouseenter', function () {
+      if (inside && !sushi.taken) sushi.setAttribute('scale', '1.2 1.2 1.2');
+    });
+    part.addEventListener('mouseleave', function () {
+      if (!sushi.taken) sushi.setAttribute('scale', '1 1 1');
+    });
+  });
+
+  // 授業と同じ:クリックは子から親へ上がってくる
+  sushi.addEventListener('click', function () {
+    if (!inside || sushi.eaten) return;
+
+    // 手元に届いたあと → 食べる
+    if (sushi.taken) { if (sushi.arrived) eat(sushi); return; }
+
+    // 手前以外 → とれない(皿が一瞬赤くなる)
+    if (!sushi.onFront) {
+      plate.setAttribute('color', '#FF4D4D');
+      setTimeout(function () { plate.setAttribute('color', '#F5F5F5'); }, 300);
+      return;
+    }
+
+    // 手前 → 止めて、手元の台へすーっと移動
+    sushi.taken = true;
+    sushi.addEventListener('animationcomplete__take', function () { sushi.arrived = true; });   // 届いた印
+    sushi.setAttribute('scale', '1 1 1');
+    const p = sushi.object3D.position;
+    const slot = takenCount++;
+    const tx = HAND.x + ((slot % 3) - 1) * 0.3;          // 3 枚ごとに横へ
+    const ty = HAND.y + Math.floor(slot / 3) * 0.06;     // 4 枚目からは重ねる
+    sushi.setAttribute('animation__take', {              // ★応用③:JS でアニメーションを付ける
+      property: 'position',
+      from: p.x + ' ' + p.y + ' ' + p.z,
+      to: tx + ' ' + ty + ' ' + HAND.z,
+      dur: 800, easing: 'easeInOutQuad'
+    });
+  });
+
+  return sushi;
+}
+
+const scene = document.querySelector('a-scene');
+for (let i = 0; i < COUNT; i++) scene.appendChild(makeSushi(i));
+</script>
+</body>
+</html>
