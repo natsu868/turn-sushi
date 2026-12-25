@@ -1,4 +1,4 @@
-<h1 align="center">🍣 回転寿司</h1>
+<h1 align="center">回転寿司</h1>
 
 <p align="center">
   A-Frame で作った、入って遊べる 3D の回転寿司屋さん<br>
@@ -6,17 +6,17 @@
 </p>
 
 <h3 align="center">
-  <a href="https://ユーザー名.github.io/リポジトリ名/turn-sushi.html">▶ 作品を遊ぶ</a>
+  <a href="https://nastu868.github.io/turn-sushi/turn-sushi.html">▶ 作品を遊ぶ</a>
 </h3>
 
 ---
 
-## 🏮 作品について
+## 作品について
 
 店の外に立った状態から始まり、ドアをクリックして入店します。
 店の中では、レーンを流れる寿司をクリックして手元にとり、食べることができます。
 
-## 🎮 遊び方
+##遊び方
 
 | ステップ | やること |
 |---|---|
@@ -35,11 +35,11 @@
 | スマホ | タップ、傾けて見回す |
 | Meta Quest | VR ボタンで VR に入り、コントローラーのレーザーでクリック |
 
-## 🔗 作品の URL
+## 作品の URL
 
 https://natsu868.github.io/turn-sushi/turn-sushi.html
 
-## 🛠 使った技法
+## 使った技法
 
 - 形と色(箱・円柱・球で店・大将・寿司を作成)
 - アニメーション(ドアの開閉、大将が握る動き、寿司を食べる動き)
@@ -48,12 +48,12 @@ https://natsu868.github.io/turn-sushi/turn-sushi.html
 - VR 対応(laser-controls、VR ボタン)
 - JavaScript(寿司が回る動き、とる・食べる処理)
 
-## 📚 出典
+## 出典
 
 - A-Frame 1.8.0(MIT ライセンス)https://aframe.io/
 - 画像・音・3D モデルは使っていません。形はすべて A-Frame の基本図形で作っています。
 
-## 🤖 生成 AI の利用
+## 生成 AI の利用
 
 - Claude(Anthropic)に相談して、大将の動き、寿司が回る・とる・食べる動き、のコードを作りました。
 - やりたいことを伝えてコードを作ってもらい、動かして確かめながら調整しました。
